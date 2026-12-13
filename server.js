@@ -9,7 +9,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
 
-if (process.env.TRUST_PROXY) app.set("trust proxy", 1);
+if (process.env.TRUST_PROXY || process.env.VERCEL) app.set("trust proxy", 1);
 app.disable("x-powered-by");
 
 app.use(function (req, res, next) {
