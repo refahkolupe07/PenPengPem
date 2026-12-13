@@ -50,7 +50,7 @@
     <div class="head">
       <div>
         <h1>Akun</h1>
-        <p class="muted">Kelola nama tampilan, PIN, password, dan perangkat yang mengenal akun Anda.</p>
+        <p class="muted">Kelola profil, kata sandi, dan keamanan akun melalui Clerk.</p>
       </div>
     </div>
 
@@ -60,90 +60,11 @@
         <span class="avatar avatar-besar" id="account-avatar">?</span>
         <div>
           <p class="account-name" id="account-name">Memuat...</p>
-          <p class="muted">@<span id="account-username">...</span></p>
+          <p class="muted" id="account-email">...</p>
         </div>
       </div>
-      <form id="profile-form" class="form-akun">
-        <div class="field">
-          <label for="display-name">Nama tampilan</label>
-          <input id="display-name" type="text" maxlength="50" required>
-          <p class="field-hint">Username tidak bisa diubah. Nama tampilan hanya untuk sapaan.</p>
-        </div>
-        <button type="submit" class="btn" id="profile-submit">Simpan nama</button>
-      </form>
       <p class="form-error" id="profile-error" hidden></p>
-      <p class="muted info" id="profile-info" hidden></p>
-    </section>
-
-    <section class="panel">
-      <h2>Ganti password</h2>
-      <p class="muted panel-sub">Password dipakai saat login di perangkat baru dan untuk mengubah keamanan akun.</p>
-      <form id="password-form" class="form-akun">
-        <div class="field">
-          <label for="current-password">Password saat ini</label>
-          <input id="current-password" type="password" autocomplete="current-password" maxlength="128" required>
-        </div>
-        <div class="field">
-          <label for="new-password">Password baru</label>
-          <input id="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
-        </div>
-        <div class="field">
-          <label for="confirm-password">Ulangi password baru</label>
-          <input id="confirm-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
-        </div>
-        <button type="submit" class="btn" id="password-submit">Ganti password</button>
-      </form>
-      <p class="form-error" id="password-error" hidden></p>
-      <p class="muted info" id="password-info" hidden></p>
-    </section>
-
-    <section class="panel">
-      <h2>PIN harian</h2>
-      <p class="muted panel-sub" id="pin-description">PIN dipakai untuk membuka aplikasi di perangkat ini.</p>
-      <form id="pin-form" class="form-akun">
-        <div class="field">
-          <label for="pin-password">Password saat ini</label>
-          <input id="pin-password" type="password" autocomplete="current-password" maxlength="128" required>
-        </div>
-        <div class="field">
-          <label for="new-pin">PIN baru</label>
-          <input id="new-pin" type="password" inputmode="numeric" pattern="\d{4,6}"
-                 minlength="4" maxlength="6" autocomplete="new-password" required>
-        </div>
-        <div class="field">
-          <label for="confirm-pin">Ulangi PIN baru</label>
-          <input id="confirm-pin" type="password" inputmode="numeric" pattern="\d{4,6}"
-                 minlength="4" maxlength="6" autocomplete="new-password" required>
-        </div>
-        <button type="submit" class="btn" id="pin-submit">Ganti PIN</button>
-      </form>
-      <p class="form-error" id="pin-error" hidden></p>
-      <p class="muted info" id="pin-info" hidden></p>
-    </section>
-
-    <section class="panel">
-      <h2>Kunci pemulihan</h2>
-      <p class="muted panel-sub">Kunci hanya disimpan sebagai hash. Kunci lama tidak bisa dilihat lagi, tetapi bisa diganti dengan kunci baru.</p>
-      <form id="recovery-form" class="form-akun">
-        <div class="field">
-          <label for="recovery-password">Password saat ini</label>
-          <input id="recovery-password" type="password" autocomplete="current-password" maxlength="128" required>
-          <p class="field-hint">Membuat kunci baru akan membuat kunci lama langsung hangus.</p>
-        </div>
-        <button type="submit" class="btn btn-sekunder" id="recovery-submit">Buat kunci pemulihan baru</button>
-      </form>
-      <p class="form-error" id="recovery-error" hidden></p>
-      <p class="muted info" id="recovery-info" hidden></p>
-    </section>
-
-    <section class="panel">
-      <h2>Perangkat</h2>
-      <p class="muted panel-sub">Perangkat yang pernah login dan bisa dibuka dengan PIN.</p>
-      <ul id="device-list" class="account-devices">
-        <li class="muted">Memuat perangkat...</li>
-      </ul>
-      <button type="button" class="btn-danger" id="logout-all">Keluar dari semua perangkat</button>
-      <p class="form-error" id="device-error" hidden></p>
+      <button type="button" class="btn" id="btn-manage-profile" disabled>Kelola profil &amp; keamanan</button>
     </section>
   </main>
 
@@ -159,7 +80,6 @@
       <div class="footer-col">
         <h3>Akun</h3>
         <a href="akun.html">Profil &amp; keamanan</a>
-        <a href="reset.html">Pulihkan akun</a>
       </div>
       <div class="footer-col">
         <h3>Tentang</h3>
@@ -170,23 +90,9 @@
     <div class="footer-bottom">© 2026 CatatUang. Semua data milik Anda.</div>
   </footer>
 
-  <div class="modal recovery-modal" id="recovery-modal">
-    <div class="modal-box recovery-box" role="dialog" aria-modal="true" aria-labelledby="recovery-title">
-      <h3 id="recovery-title">Kunci pemulihan baru</h3>
-      <p class="muted">Kunci lama sudah hangus. Simpan kunci ini untuk memulihkan akun tanpa email.</p>
-      <code class="recovery-key" id="recovery-key"></code>
-      <div class="recovery-actions">
-        <button type="button" class="btn-sekunder" id="recovery-copy">Salin</button>
-        <button type="button" class="btn-sekunder" id="recovery-download">Unduh .txt</button>
-      </div>
-      <p class="recovery-warning">Kunci hanya ditampilkan sekali. Jangan simpan di dalam aplikasi ini.</p>
-      <button type="button" class="btn btn-auth" id="recovery-finish">Sudah saya simpan</button>
-    </div>
-  </div>
-
-  <script src="api.js"></script>
+  <script src="/clerk-init.js"></script>
+  <script src="/api.js"></script>
   <script src="nav.js"></script>
-  <script src="auth-common.js"></script>
   <script src="akun.js"></script>
 </body>
 </html>

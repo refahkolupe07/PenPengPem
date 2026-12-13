@@ -4,17 +4,22 @@
   "private": true,
   "description": "CatatUang - pencatatan keuangan pribadi dengan autentikasi kustom",
   "main": "server.js",
-  "type": "commonjs",
+  "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "node --test"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "cf-typegen": "wrangler types"
   },
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
-    "@node-rs/argon2": "^2.2.2",
-    "express": "^5.1.0"
+    "@clerk/hono": "^1.0.6",
+    "@neondatabase/serverless": "^1.0.0",
+    "hono": "^4.12.0",
+    "resend": "^6.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }

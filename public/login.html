@@ -13,42 +13,33 @@
 
   <main class="auth-wrap">
     <a href="login.html" class="brand auth-brand">CatatUang</a>
-
-    <section class="auth-card">
-      <h1>Masuk</h1>
-      <p class="auth-sub">Gunakan username dan password. Tidak perlu email.</p>
-
-      <form id="login-form" class="auth-form" novalidate>
-        <div class="field">
-          <label for="username">Username</label>
-          <input id="username" name="username" type="text" autocomplete="username"
-                 autocapitalize="none" spellcheck="false" maxlength="20" required autofocus>
-        </div>
-
-        <div class="field">
-          <label for="password">Password</label>
-          <div class="input-wrap">
-            <input id="password" name="password" type="password" autocomplete="current-password"
-                   maxlength="128" required>
-            <button type="button" class="toggle-pass" data-toggle-password="password" aria-pressed="false">Lihat</button>
-          </div>
-        </div>
-
-        <p class="form-error" id="error" hidden></p>
-        <button type="submit" class="btn btn-auth" id="submit">Masuk</button>
-      </form>
-
-      <div class="auth-links">
-        <a href="reset.html">Lupa password?</a>
-        <a href="register.html">Buat akun</a>
-      </div>
-    </section>
-
-    <p class="auth-footnote">Setelah login di perangkat ini, Anda bisa membuka CatatUang cukup dengan PIN.</p>
+    <div id="clerk-sign-in"></div>
+    <p class="form-error" id="error" hidden></p>
   </main>
 
-  <script src="api.js"></script>
-  <script src="auth-common.js"></script>
-  <script src="login.js"></script>
+  <script src="/clerk-init.js"></script>
+  <script>
+    (async function () {
+      const container = document.getElementById("clerk-sign-in");
+      const errorEl = document.getElementById("error");
+      try {
+        const clerk = await window.initClerk();
+        if (clerk.user) {
+          window.location.href = "/index.html";
+          return;
+        }
+        clerk.mountSignIn(container, {
+          fallbackRedirectUrl: "/index.html",
+          signUpFallbackRedirectUrl: "/index.html",
+          signUpUrl: "/register.html"
+        });
+      } catch (err) {
+        if (errorEl) {
+          errorEl.textContent = "Gagal memuat layanan login Clerk.";
+          errorEl.hidden = false;
+        }
+      }
+    })();
+  </script>
 </body>
 </html>

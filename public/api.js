@@ -13,10 +13,14 @@
 
   async function request(path, options) {
     const opts = options || {};
+    const token = window.getClerkToken ? await window.getClerkToken() : null;
     const init = {
       method: opts.method || "GET",
       credentials: "same-origin",
-      headers: { "Accept": "application/json" }
+      headers: Object.assign(
+        { "Accept": "application/json" },
+        token ? { "Authorization": "Bearer " + token } : {}
+      )
     };
 
     if (opts.body !== undefined) {
@@ -42,8 +46,8 @@
     }
 
     if (!response.ok) {
-      if (response.status === 401 && data && data.code === "AUTH_REQUIRED" && !opts.noRedirect) {
-        window.location.href = "/unlock.html";
+      if (response.status === 401 && !opts.noRedirect) {
+        window.location.href = "/login.html";
       }
       throw new ApiError(
         (data && data.error) || "Terjadi kesalahan. Coba lagi.",

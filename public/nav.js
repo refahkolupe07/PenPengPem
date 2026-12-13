@@ -9,14 +9,22 @@
   const greetingEl = document.getElementById("greeting");
   const logoutBtn = document.getElementById("nav-logout");
 
-  if (window.API && nameEl) {
-    API.get("/api/auth/me").then(function (data) {
-      const nama = data.user.displayName;
-      nameEl.textContent = nama;
+  if (window.initClerk) {
+    window.initClerk().then(function (clerk) {
+      if (!clerk.user) {
+        window.location.href = "/login.html";
+        return;
+      }
+      const nama = clerk.user.fullName ||
+        clerk.user.firstName ||
+        clerk.user.username ||
+        (clerk.user.primaryEmailAddress && clerk.user.primaryEmailAddress.emailAddress) ||
+        "Pengguna";
+      if (nameEl) nameEl.textContent = nama;
       if (avatarEl) avatarEl.textContent = nama.charAt(0).toUpperCase();
       if (greetingEl) greetingEl.textContent = nama;
     }).catch(function () {
-      // Pengalihan sesi ditangani oleh lapisan API.
+      // Clerk gagal dimuat
     });
   }
 
@@ -24,9 +32,12 @@
     logoutBtn.addEventListener("click", async function () {
       logoutBtn.disabled = true;
       try {
-        await API.post("/api/auth/logout", {});
+        if (window.initClerk) {
+          const clerk = await window.initClerk();
+          await clerk.signOut();
+        }
       } catch (err) {
-        // Cookie tetap dibersihkan di sisi server bila sesi sudah berakhir.
+        // Abaikan error signOut, tetap arahkan ke login
       }
       window.location.href = "/login.html";
     });

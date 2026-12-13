@@ -1,15 +1,13 @@
-"use strict";
+import { Hono } from "hono";
+import { getAuth } from "@clerk/hono";
+import { getDb } from "./db.js";
 
-const express = require("express");
-const { db } = require("./db");
-const { requireAuth } = require("./auth");
-
-const router = express.Router();
+export const apiRouter = new Hono();
 const TZ = "Asia/Jakarta";
 const MAX_NOMINAL = 1_000_000_000_000;
 
-function fail(res, status, message, code) {
-  return res.status(status).json({ error: message, code: code || "ERROR" });
+function fail(c, status, message, code) {
+  return c.json({ error: message, code: code || "ERROR" }, status);
 }
 
 function cleanText(value, max) {
@@ -60,7 +58,7 @@ function transactionJson(row) {
     id: row.id,
     jenis: row.jenis,
     nama: row.nama,
-    nominal: row.nominal,
+    nominal: Number(row.nominal),
     waktu: row.waktu,
     sumber: row.sumber || null
   };
@@ -142,7 +140,7 @@ function recurringJson(row) {
     id: row.id,
     jenis: row.jenis,
     nama: row.nama,
-    nominal: row.nominal,
+    nominal: Number(row.nominal),
     frekuensi: row.frekuensi,
     mulai: row.mulai,
     aktif: Boolean(row.aktif),
@@ -151,22 +149,16 @@ function recurringJson(row) {
   };
 }
 
-function runRecurring(userId) {
+async function runRecurring(sql, userId) {
   const today = todayJakarta();
-  const schedules = db.prepare(`
+  const schedules = await sql`
     SELECT * FROM recurring
-    WHERE user_id = ? AND aktif = 1 AND mulai <= ?
-  `).all(userId, today);
+    WHERE user_id = ${userId} AND aktif = TRUE AND mulai <= ${today}
+  `;
 
-  const insert = db.prepare(`
-    INSERT OR IGNORE INTO transactions
-      (user_id, jenis, nama, nominal, waktu, sumber, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `);
-  const update = db.prepare("UPDATE recurring SET terakhir_dibuat = ? WHERE id = ?");
   let created = 0;
 
-  schedules.forEach((schedule) => {
+  for (const schedule of schedules) {
     let berikut = schedule.terakhir_dibuat
       ? addPeriod(schedule.terakhir_dibuat, schedule.frekuensi, schedule.mulai)
       : schedule.mulai;
@@ -175,24 +167,25 @@ function runRecurring(userId) {
 
     while (berikut && berikut <= today && guard < 5000) {
       const sumber = "berulang:" + schedule.id + ":" + berikut;
-      const result = insert.run(
-        userId,
-        schedule.jenis,
-        schedule.nama,
-        schedule.nominal,
-        waktuCatat(berikut),
-        sumber,
-        new Date().toISOString()
-      );
-      if (result.changes > 0) created += 1;
+      const inserted = await sql`
+        INSERT INTO transactions (user_id, jenis, nama, nominal, waktu, sumber, created_at)
+        VALUES (${userId}, ${schedule.jenis}, ${schedule.nama}, ${schedule.nominal}, ${waktuCatat(berikut)}, ${sumber}, ${new Date().toISOString()})
+        ON CONFLICT (user_id, sumber) WHERE sumber IS NOT NULL DO NOTHING
+        RETURNING id
+      `;
+      if (inserted.length > 0) created += 1;
       schedule.terakhir_dibuat = berikut;
       changed = true;
       berikut = addPeriod(berikut, schedule.frekuensi, schedule.mulai);
       guard += 1;
     }
 
-    if (changed) update.run(schedule.terakhir_dibuat, schedule.id);
-  });
+    if (changed) {
+      await sql`
+        UPDATE recurring SET terakhir_dibuat = ${schedule.terakhir_dibuat} WHERE id = ${schedule.id}
+      `;
+    }
+  }
 
   return created;
 }
@@ -215,43 +208,56 @@ function recurringInput(body) {
   return { data: { jenis, nama, nominal, frekuensi, mulai } };
 }
 
-router.use(requireAuth);
-
-router.get("/transactions", function (req, res) {
-  const created = runRecurring(req.auth.user.id);
-  const rows = db.prepare(`
-    SELECT * FROM transactions WHERE user_id = ? ORDER BY waktu DESC, id DESC
-  `).all(req.auth.user.id);
-  res.json({ items: rows.map(transactionJson), created });
+// Middleware pengecekan login Clerk
+apiRouter.use("*", async (c, next) => {
+  const auth = getAuth(c);
+  if (!auth?.userId) {
+    return fail(c, 401, "Sesi tidak valid. Silakan masuk kembali.", "UNAUTHORIZED");
+  }
+  c.set("userId", auth.userId);
+  await next();
 });
 
-router.post("/transactions", function (req, res) {
-  const parsed = transactionInput(req.body || {}, false);
-  if (parsed.error) return fail(res, 400, parsed.error, "INVALID_TRANSACTION");
+apiRouter.get("/transactions", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const created = await runRecurring(sql, userId);
+  const rows = await sql`
+    SELECT * FROM transactions WHERE user_id = ${userId} ORDER BY waktu DESC, id DESC
+  `;
+  return c.json({ items: rows.map(transactionJson), created });
+});
+
+apiRouter.post("/transactions", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = transactionInput(body, false);
+  if (parsed.error) return fail(c, 400, parsed.error, "INVALID_TRANSACTION");
 
   const data = parsed.data;
-  const result = db.prepare(`
+  const [row] = await sql`
     INSERT INTO transactions (user_id, jenis, nama, nominal, waktu, sumber, created_at)
-    VALUES (?, ?, ?, ?, ?, NULL, ?)
-  `).run(
-    req.auth.user.id, data.jenis, data.nama, data.nominal, data.waktu, new Date().toISOString()
-  );
-
-  const row = db.prepare("SELECT * FROM transactions WHERE id = ?")
-    .get(Number(result.lastInsertRowid));
-  res.status(201).json({ item: transactionJson(row) });
+    VALUES (${userId}, ${data.jenis}, ${data.nama}, ${data.nominal}, ${data.waktu}, NULL, ${new Date().toISOString()})
+    RETURNING *
+  `;
+  return c.json({ item: transactionJson(row) }, 201);
 });
 
-router.patch("/transactions/:id", function (req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) return fail(res, 400, "Transaksi tidak valid.", "INVALID_ID");
+apiRouter.patch("/transactions/:id", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return fail(c, 400, "Transaksi tidak valid.", "INVALID_ID");
 
-  const row = db.prepare("SELECT * FROM transactions WHERE id = ? AND user_id = ?")
-    .get(id, req.auth.user.id);
-  if (!row) return fail(res, 404, "Transaksi tidak ditemukan.", "NOT_FOUND");
+  const [row] = await sql`
+    SELECT * FROM transactions WHERE id = ${id} AND user_id = ${userId}
+  `;
+  if (!row) return fail(c, 404, "Transaksi tidak ditemukan.", "NOT_FOUND");
 
-  const parsed = transactionInput(req.body || {}, true);
-  if (parsed.error) return fail(res, 400, parsed.error, "INVALID_TRANSACTION");
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = transactionInput(body, true);
+  if (parsed.error) return fail(c, 400, parsed.error, "INVALID_TRANSACTION");
 
   const next = {
     jenis: parsed.data.jenis !== undefined ? parsed.data.jenis : row.jenis,
@@ -260,78 +266,85 @@ router.patch("/transactions/:id", function (req, res) {
     waktu: parsed.data.waktu !== undefined ? parsed.data.waktu : row.waktu
   };
 
-  db.prepare(`
-    UPDATE transactions SET jenis = ?, nama = ?, nominal = ?, waktu = ?
-    WHERE id = ? AND user_id = ?
-  `).run(next.jenis, next.nama, next.nominal, next.waktu, id, req.auth.user.id);
-
-  const updated = db.prepare("SELECT * FROM transactions WHERE id = ?").get(id);
-  res.json({ item: transactionJson(updated) });
+  const [updated] = await sql`
+    UPDATE transactions SET jenis = ${next.jenis}, nama = ${next.nama}, nominal = ${next.nominal}, waktu = ${next.waktu}
+    WHERE id = ${id} AND user_id = ${userId}
+    RETURNING *
+  `;
+  return c.json({ item: transactionJson(updated) });
 });
 
-router.delete("/transactions/:id", function (req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) return fail(res, 400, "Transaksi tidak valid.", "INVALID_ID");
+apiRouter.delete("/transactions/:id", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return fail(c, 400, "Transaksi tidak valid.", "INVALID_ID");
 
-  const result = db.prepare("DELETE FROM transactions WHERE id = ? AND user_id = ?")
-    .run(id, req.auth.user.id);
-  if (result.changes === 0) return fail(res, 404, "Transaksi tidak ditemukan.", "NOT_FOUND");
-  res.json({ ok: true });
+  const deleted = await sql`
+    DELETE FROM transactions WHERE id = ${id} AND user_id = ${userId} RETURNING id
+  `;
+  if (deleted.length === 0) return fail(c, 404, "Transaksi tidak ditemukan.", "NOT_FOUND");
+  return c.json({ ok: true });
 });
 
-router.get("/recurring", function (req, res) {
-  const created = runRecurring(req.auth.user.id);
-  const rows = db.prepare(`
-    SELECT * FROM recurring WHERE user_id = ? ORDER BY nama COLLATE NOCASE ASC
-  `).all(req.auth.user.id);
-  res.json({ items: rows.map(recurringJson), created });
+apiRouter.get("/recurring", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const created = await runRecurring(sql, userId);
+  const rows = await sql`
+    SELECT * FROM recurring WHERE user_id = ${userId} ORDER BY LOWER(nama) ASC
+  `;
+  return c.json({ items: rows.map(recurringJson), created });
 });
 
-router.post("/recurring", function (req, res) {
-  const parsed = recurringInput(req.body || {});
-  if (parsed.error) return fail(res, 400, parsed.error, "INVALID_RECURRING");
+apiRouter.post("/recurring", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = recurringInput(body);
+  if (parsed.error) return fail(c, 400, parsed.error, "INVALID_RECURRING");
 
   const data = parsed.data;
-  const result = db.prepare(`
+  const [row] = await sql`
     INSERT INTO recurring
       (user_id, jenis, nama, nominal, frekuensi, mulai, aktif, terakhir_dibuat, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?)
-  `).run(
-    req.auth.user.id, data.jenis, data.nama, data.nominal,
-    data.frekuensi, data.mulai, new Date().toISOString()
-  );
+    VALUES (${userId}, ${data.jenis}, ${data.nama}, ${data.nominal}, ${data.frekuensi}, ${data.mulai}, TRUE, NULL, ${new Date().toISOString()})
+    RETURNING *
+  `;
 
-  const created = runRecurring(req.auth.user.id);
-  const row = db.prepare("SELECT * FROM recurring WHERE id = ?")
-    .get(Number(result.lastInsertRowid));
-  res.status(201).json({ item: recurringJson(row), created });
+  const created = await runRecurring(sql, userId);
+  const [freshRow] = await sql`SELECT * FROM recurring WHERE id = ${row.id}`;
+  return c.json({ item: recurringJson(freshRow), created }, 201);
 });
 
-router.patch("/recurring/:id", function (req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) return fail(res, 400, "Jadwal tidak valid.", "INVALID_ID");
+apiRouter.patch("/recurring/:id", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return fail(c, 400, "Jadwal tidak valid.", "INVALID_ID");
 
-  const row = db.prepare("SELECT * FROM recurring WHERE id = ? AND user_id = ?")
-    .get(id, req.auth.user.id);
-  if (!row) return fail(res, 404, "Jadwal tidak ditemukan.", "NOT_FOUND");
+  const [row] = await sql`
+    SELECT * FROM recurring WHERE id = ${id} AND user_id = ${userId}
+  `;
+  if (!row) return fail(c, 404, "Jadwal tidak ditemukan.", "NOT_FOUND");
 
-  const body = req.body || {};
+  const body = await c.req.json().catch(() => ({}));
   const data = {
     jenis: body.jenis !== undefined ? body.jenis : row.jenis,
     nama: body.nama !== undefined ? cleanText(body.nama, 50) : row.nama,
     nominal: body.nominal !== undefined ? Number(body.nominal) : row.nominal,
     frekuensi: body.frekuensi !== undefined ? body.frekuensi : row.frekuensi,
     mulai: body.mulai !== undefined ? body.mulai : row.mulai,
-    aktif: body.aktif !== undefined ? (body.aktif ? 1 : 0) : row.aktif
+    aktif: body.aktif !== undefined ? Boolean(body.aktif) : Boolean(row.aktif)
   };
 
-  if (!validJenis(data.jenis)) return fail(res, 400, "Jenis transaksi tidak valid.", "INVALID_RECURRING");
-  if (!data.nama) return fail(res, 400, "Nama jadwal wajib diisi.", "INVALID_RECURRING");
-  if (!validNominal(data.nominal)) return fail(res, 400, "Nominal tidak valid.", "INVALID_RECURRING");
+  if (!validJenis(data.jenis)) return fail(c, 400, "Jenis transaksi tidak valid.", "INVALID_RECURRING");
+  if (!data.nama) return fail(c, 400, "Nama jadwal wajib diisi.", "INVALID_RECURRING");
+  if (!validNominal(data.nominal)) return fail(c, 400, "Nominal tidak valid.", "INVALID_RECURRING");
   if (!["harian", "mingguan", "bulanan", "tahunan"].includes(data.frekuensi)) {
-    return fail(res, 400, "Frekuensi tidak valid.", "INVALID_RECURRING");
+    return fail(c, 400, "Frekuensi tidak valid.", "INVALID_RECURRING");
   }
-  if (!parseDateOnly(data.mulai)) return fail(res, 400, "Tanggal mulai tidak valid.", "INVALID_RECURRING");
+  if (!parseDateOnly(data.mulai)) return fail(c, 400, "Tanggal mulai tidak valid.", "INVALID_RECURRING");
 
   const changedSchedule = data.mulai !== row.mulai || data.frekuensi !== row.frekuensi;
   let terakhir = changedSchedule ? null : row.terakhir_dibuat;
@@ -342,55 +355,54 @@ router.patch("/recurring/:id", function (req, res) {
     if (next && next <= today) terakhir = today;
   }
 
-  db.prepare(`
+  const [updated] = await sql`
     UPDATE recurring
-    SET jenis = ?, nama = ?, nominal = ?, frekuensi = ?, mulai = ?, aktif = ?, terakhir_dibuat = ?
-    WHERE id = ? AND user_id = ?
-  `).run(
-    data.jenis, data.nama, data.nominal, data.frekuensi, data.mulai,
-    data.aktif, terakhir, id, req.auth.user.id
-  );
+    SET jenis = ${data.jenis}, nama = ${data.nama}, nominal = ${data.nominal}, frekuensi = ${data.frekuensi}, mulai = ${data.mulai}, aktif = ${data.aktif}, terakhir_dibuat = ${terakhir}
+    WHERE id = ${id} AND user_id = ${userId}
+    RETURNING *
+  `;
 
-  const created = runRecurring(req.auth.user.id);
-  const updated = db.prepare("SELECT * FROM recurring WHERE id = ?").get(id);
-  res.json({ item: recurringJson(updated), created });
+  const created = await runRecurring(sql, userId);
+  const [freshUpdated] = await sql`SELECT * FROM recurring WHERE id = ${id}`;
+  return c.json({ item: recurringJson(freshUpdated), created });
 });
 
-router.delete("/recurring/:id", function (req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) return fail(res, 400, "Jadwal tidak valid.", "INVALID_ID");
+apiRouter.delete("/recurring/:id", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return fail(c, 400, "Jadwal tidak valid.", "INVALID_ID");
 
-  const result = db.prepare("DELETE FROM recurring WHERE id = ? AND user_id = ?")
-    .run(id, req.auth.user.id);
-  if (result.changes === 0) return fail(res, 404, "Jadwal tidak ditemukan.", "NOT_FOUND");
-  res.json({ ok: true });
+  const deleted = await sql`
+    DELETE FROM recurring WHERE id = ${id} AND user_id = ${userId} RETURNING id
+  `;
+  if (deleted.length === 0) return fail(c, 404, "Jadwal tidak ditemukan.", "NOT_FOUND");
+  return c.json({ ok: true });
 });
 
-router.post("/recurring/:id/log-now", function (req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) return fail(res, 400, "Jadwal tidak valid.", "INVALID_ID");
+apiRouter.post("/recurring/:id/log-now", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return fail(c, 400, "Jadwal tidak valid.", "INVALID_ID");
 
-  const schedule = db.prepare("SELECT * FROM recurring WHERE id = ? AND user_id = ?")
-    .get(id, req.auth.user.id);
-  if (!schedule) return fail(res, 404, "Jadwal tidak ditemukan.", "NOT_FOUND");
+  const [schedule] = await sql`
+    SELECT * FROM recurring WHERE id = ${id} AND user_id = ${userId}
+  `;
+  if (!schedule) return fail(c, 404, "Jadwal tidak ditemukan.", "NOT_FOUND");
 
   const today = todayJakarta();
   const sumber = "berulang:" + schedule.id + ":" + today;
-  const exists = db.prepare(`
-    SELECT id FROM transactions WHERE user_id = ? AND sumber = ?
-  `).get(req.auth.user.id, sumber);
+  const exists = await sql`
+    SELECT id FROM transactions WHERE user_id = ${userId} AND sumber = ${sumber}
+  `;
 
-  if (exists) return res.json({ created: false });
+  if (exists.length > 0) return c.json({ created: false });
 
-  db.prepare(`
+  await sql`
     INSERT INTO transactions (user_id, jenis, nama, nominal, waktu, sumber, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    req.auth.user.id, schedule.jenis, schedule.nama, schedule.nominal,
-    new Date().toISOString(), sumber, new Date().toISOString()
-  );
+    VALUES (${userId}, ${schedule.jenis}, ${schedule.nama}, ${schedule.nominal}, ${new Date().toISOString()}, ${sumber}, ${new Date().toISOString()})
+  `;
 
-  res.json({ created: true });
+  return c.json({ created: true });
 });
-
-module.exports = { apiRouter: router };
