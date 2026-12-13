@@ -1,0 +1,20 @@
+{
+  "name": "catatuan",
+  "version": "2.0.0",
+  "private": true,
+  "description": "CatatUang - pencatatan keuangan pribadi dengan autentikasi kustom",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "express": "^5.1.0"
+  }
+}

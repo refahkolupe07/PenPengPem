@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Berulang — CatatUang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">CatatUang</a>
+      <nav class="nav-menu" id="nav-menu" aria-label="Navigasi utama">
+        <a href="index.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="transaksi.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg>
+          <span class="nav-label">Transaksi</span>
+        </a>
+        <a href="berulang.html" class="nav-link active" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11a8 8 0 0 1 13.6-4.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 13a8 8 0 0 1-13.6 4.6L4 15"/><path d="M4 20v-5h5"/></svg>
+          <span class="nav-label">Berulang</span>
+        </a>
+        <a href="laporan.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V8"/><path d="M17 20v-9"/></svg>
+          <span class="nav-label">Laporan</span>
+        </a>
+        <a href="akun.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
+          <span class="nav-label">Akun</span>
+        </a>
+      </nav>
+      <div class="nav-user">
+        <a href="akun.html" class="nav-profile" title="Buka pengaturan akun">
+          <span class="avatar" id="nav-avatar">?</span>
+          <span class="nav-name" id="nav-name">Akun</span>
+        </a>
+        <button type="button" class="nav-logout" id="nav-logout">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <div class="head">
+      <div>
+        <h1>Transaksi berulang</h1>
+        <p class="muted">Catat otomatis hal rutin seperti kos, internet, cicilan, atau gaji.</p>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2 id="judul-form">Buat jadwal berulang</h2>
+      <p class="muted jadwal-hint">Transaksi dibuat otomatis oleh server saat periode jatuh tempo.</p>
+      <form id="form" class="form form-berulang">
+        <div class="field">
+          <label for="jenis">Jenis</label>
+          <select id="jenis">
+            <option value="keluar">Pengeluaran</option>
+            <option value="masuk">Pemasukan</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="nama">Nama</label>
+          <input id="nama" type="text" maxlength="50" placeholder="Contoh: Bayar kos" required>
+        </div>
+        <div class="field">
+          <label for="nominal">Nominal</label>
+          <input id="nominal" type="number" min="1" step="1" placeholder="1500000" required>
+        </div>
+        <div class="field">
+          <label for="frekuensi">Frekuensi</label>
+          <select id="frekuensi">
+            <option value="bulanan">Bulanan</option>
+            <option value="mingguan">Mingguan</option>
+            <option value="harian">Harian</option>
+            <option value="tahunan">Tahunan</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="mulai">Mulai</label>
+          <input id="mulai" type="date" required>
+        </div>
+        <div class="field field-aksi">
+          <button type="submit" class="btn">Simpan jadwal</button>
+        </div>
+      </form>
+      <p class="muted info" id="info" hidden></p>
+    </section>
+
+    <section class="panel">
+      <h2>Daftar jadwal</h2>
+      <ul id="list" class="list"></ul>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h3>Produk</h3>
+        <a href="index.html">Dashboard</a>
+        <a href="transaksi.html">Transaksi</a>
+        <a href="berulang.html">Berulang</a>
+        <a href="laporan.html">Laporan</a>
+      </div>
+      <div class="footer-col">
+        <h3>Akun</h3>
+        <a href="akun.html">Profil &amp; keamanan</a>
+        <a href="reset.html">Pulihkan akun</a>
+      </div>
+      <div class="footer-col">
+        <h3>Tentang</h3>
+        <a href="#">Tentang kami</a>
+        <a href="#">Privasi</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2026 CatatUang. Semua data milik Anda.</div>
+  </footer>
+
+  <div class="modal" id="modal-ubah">
+    <div class="modal-box modal-box-lebar">
+      <h3>Ubah jadwal berulang</h3>
+      <form id="form-ubah" class="form form-ubah">
+        <input type="hidden" id="ubah-id">
+        <div class="field field-nama-lebar">
+          <label for="ubah-nama">Nama</label>
+          <input id="ubah-nama" type="text" maxlength="50" placeholder="Contoh: Bayar kos" required>
+        </div>
+        <div class="field">
+          <label for="ubah-jenis">Jenis</label>
+          <select id="ubah-jenis">
+            <option value="keluar">Pengeluaran</option>
+            <option value="masuk">Pemasukan</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ubah-nominal">Nominal</label>
+          <input id="ubah-nominal" type="number" min="1" step="1" placeholder="1500000" required>
+        </div>
+        <div class="field">
+          <label for="ubah-frekuensi">Frekuensi</label>
+          <select id="ubah-frekuensi">
+            <option value="bulanan">Bulanan</option>
+            <option value="mingguan">Mingguan</option>
+            <option value="harian">Harian</option>
+            <option value="tahunan">Tahunan</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ubah-mulai">Mulai</label>
+          <input id="ubah-mulai" type="date" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-batal" id="btn-batal-ubah">Batal</button>
+          <button type="submit" class="btn" id="btn-simpan-ubah">Simpan perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-box">
+      <h3>Hapus jadwal berulang?</h3>
+      <p class="muted">Jadwal berhenti dibuat otomatis. Transaksi yang sudah tercatat tetap tersimpan.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-batal" id="btn-batal">Batal</button>
+        <button type="button" class="btn-hapus-solid" id="btn-konfirmasi">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="nav.js"></script>
+  <script src="berulang.js"></script>
+</body>
+</html>

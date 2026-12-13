@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Laporan — CatatUang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">CatatUang</a>
+      <nav class="nav-menu" id="nav-menu" aria-label="Navigasi utama">
+        <a href="index.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="transaksi.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg>
+          <span class="nav-label">Transaksi</span>
+        </a>
+        <a href="berulang.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11a8 8 0 0 1 13.6-4.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 13a8 8 0 0 1-13.6 4.6L4 15"/><path d="M4 20v-5h5"/></svg>
+          <span class="nav-label">Berulang</span>
+        </a>
+        <a href="laporan.html" class="nav-link active" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V8"/><path d="M17 20v-9"/></svg>
+          <span class="nav-label">Laporan</span>
+        </a>
+        <a href="akun.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
+          <span class="nav-label">Akun</span>
+        </a>
+      </nav>
+      <div class="nav-user">
+        <a href="akun.html" class="nav-profile" title="Buka pengaturan akun">
+          <span class="avatar" id="nav-avatar">?</span>
+          <span class="nav-name" id="nav-name">Akun</span>
+        </a>
+        <button type="button" class="nav-logout" id="nav-logout">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <div class="head">
+      <div>
+        <h1>Laporan</h1>
+        <p class="muted">Persentase pengeluaran terbesar dan perbandingan arus kas tiap bulan.</p>
+      </div>
+    </div>
+
+    <p class="form-error" id="error" hidden></p>
+
+    <section class="panel rekap-panel" id="rekap-bulanan">
+      <div class="rekap-head">
+        <div>
+          <h2>Rekap bulanan</h2>
+          <p class="muted" id="rekap-periode">Belum ada data.</p>
+        </div>
+        <div class="report-controls">
+          <label class="report-month">
+            <span>Bulan</span>
+            <input type="month" id="bulan-rekap">
+          </label>
+          <button type="button" class="btn-sekunder btn-report" id="btn-salin">Salin</button>
+          <button type="button" class="btn-sekunder btn-report" id="btn-cetak">Cetak / PDF</button>
+          <button type="button" class="btn btn-report" id="btn-csv">Unduh CSV</button>
+        </div>
+      </div>
+
+      <p class="report-status" id="rekap-status" role="status" hidden></p>
+
+      <div class="rekap-cards">
+        <div class="rekap-card">
+          <p class="card-label">Pemasukan</p>
+          <p class="rekap-value" id="rekap-masuk">Rp0</p>
+        </div>
+        <div class="rekap-card">
+          <p class="card-label">Pengeluaran</p>
+          <p class="rekap-value" id="rekap-keluar">Rp0</p>
+        </div>
+        <div class="rekap-card">
+          <p class="card-label">Selisih</p>
+          <p class="rekap-value" id="rekap-selisih">Rp0</p>
+        </div>
+      </div>
+
+      <p class="chart-empty" id="rekap-empty" hidden>Belum ada transaksi pada bulan ini.</p>
+
+      <div id="rekap-body">
+        <div class="rekap-section">
+          <h3>Pengeluaran per kategori</h3>
+          <div class="table-wrap">
+            <table class="chart-table" id="table-kategori">
+              <thead>
+                <tr>
+                  <th scope="col">Kategori</th>
+                  <th scope="col">Nominal</th>
+                  <th scope="col">Porsi</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="rekap-section">
+          <h3>Daftar transaksi</h3>
+          <div class="table-wrap rekap-list">
+            <table class="chart-table" id="table-rekap">
+              <thead>
+                <tr>
+                  <th scope="col">Tanggal</th>
+                  <th scope="col">Nama</th>
+                  <th scope="col">Jenis</th>
+                  <th scope="col">Nominal</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="chart-grid">
+
+      <section class="panel chart-panel">
+        <div class="chart-head">
+          <h2>Pengeluaran terbesar</h2>
+          <label class="chart-filter">
+            <span>Periode</span>
+            <select id="filter-pengeluaran" class="chart-select">
+              <option value="bulan">Bulan ini</option>
+              <option value="tiga">3 bulan terakhir</option>
+              <option value="tahun">Tahun ini</option>
+              <option value="semua">Semua</option>
+            </select>
+          </label>
+        </div>
+        <div class="donut-wrap">
+          <div class="donut-chart" id="donut"></div>
+          <ul class="legend" id="legend-donut"></ul>
+        </div>
+        <p class="chart-empty" id="donut-empty" hidden>Belum ada pengeluaran pada periode ini.</p>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="chart-head">
+          <h2>Arus kas bulanan</h2>
+          <div class="tabs tabs-chart" id="tabs-arus">
+            <button type="button" class="tab active" data-bulan="6">6 bulan</button>
+            <button type="button" class="tab" data-bulan="12">12 bulan</button>
+          </div>
+        </div>
+        <ul class="legend legend-inline">
+          <li class="legend-item"><span class="legend-dot dot-masuk"></span>Pemasukan</li>
+          <li class="legend-item"><span class="legend-dot dot-keluar"></span>Pengeluaran</li>
+        </ul>
+        <div class="bar-chart" id="bar-chart"></div>
+        <p class="chart-empty" id="bar-empty" hidden>Belum ada transaksi untuk dibandingkan.</p>
+        <details class="chart-details">
+          <summary>Lihat dalam tabel</summary>
+          <div class="table-wrap">
+            <table class="chart-table" id="table-arus">
+              <thead>
+                <tr>
+                  <th scope="col">Bulan</th>
+                  <th scope="col">Pemasukan</th>
+                  <th scope="col">Pengeluaran</th>
+                  <th scope="col">Selisih</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+    </div>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h3>Produk</h3>
+        <a href="index.html">Dashboard</a>
+        <a href="transaksi.html">Transaksi</a>
+        <a href="berulang.html">Berulang</a>
+        <a href="laporan.html">Laporan</a>
+      </div>
+      <div class="footer-col">
+        <h3>Akun</h3>
+        <a href="akun.html">Profil &amp; keamanan</a>
+        <a href="reset.html">Pulihkan akun</a>
+      </div>
+      <div class="footer-col">
+        <h3>Tentang</h3>
+        <a href="#">Tentang kami</a>
+        <a href="#">Privasi</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2026 CatatUang. Semua data milik Anda.</div>
+  </footer>
+
+  <script src="api.js"></script>
+  <script src="nav.js"></script>
+  <script src="laporan.js"></script>
+</body>
+</html>

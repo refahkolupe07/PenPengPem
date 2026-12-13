@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Buat akun — CatatUang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-body">
+
+  <main class="auth-wrap">
+    <a href="login.html" class="brand auth-brand">CatatUang</a>
+
+    <section class="auth-card auth-card-wide">
+      <h1>Buat akun</h1>
+      <p class="auth-sub">Tanpa email. Username untuk masuk, nama tampilan untuk sapaan.</p>
+
+      <form id="register-form" class="auth-form" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username"
+                 autocapitalize="none" spellcheck="false" maxlength="20" required
+                 placeholder="contoh: andi_88">
+          <p class="field-hint">3–20 karakter. Huruf, angka, titik, garis bawah, atau tanda hubung.</p>
+        </div>
+
+        <div class="field">
+          <label for="display-name">Nama tampilan</label>
+          <input id="display-name" name="displayName" type="text" autocomplete="name"
+                 maxlength="50" required placeholder="Contoh: Andi Pratama">
+          <p class="field-hint">Nama ini hanya untuk dashboard dan profil.</p>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input id="password" name="password" type="password" autocomplete="new-password"
+                   minlength="8" maxlength="128" required>
+            <button type="button" class="toggle-pass" data-toggle-password="password" aria-pressed="false">Lihat</button>
+          </div>
+          <p class="field-hint">Minimal 8 karakter.</p>
+        </div>
+
+        <div class="auth-grid">
+          <div class="field">
+            <label for="pin">PIN harian</label>
+            <input id="pin" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}"
+                   minlength="4" maxlength="6" autocomplete="new-password" required>
+            <p class="field-hint">4–6 digit untuk membuka aplikasi setiap hari.</p>
+          </div>
+          <div class="field">
+            <label for="pin-confirm">Ulangi PIN</label>
+            <input id="pin-confirm" type="password" inputmode="numeric" pattern="\d{4,6}"
+                   minlength="4" maxlength="6" autocomplete="new-password" required>
+          </div>
+        </div>
+
+        <p class="form-error" id="error" hidden></p>
+        <button type="submit" class="btn btn-auth" id="submit">Daftar</button>
+      </form>
+
+      <div class="auth-links">
+        <a href="login.html">Sudah punya akun? Masuk</a>
+      </div>
+
+      <p class="auth-note">Setelah mendaftar, Anda akan menerima kunci pemulihan. Simpan baik-baik karena hanya tampil sekali.</p>
+    </section>
+  </main>
+
+  <div class="modal recovery-modal" id="recovery-modal">
+    <div class="modal-box recovery-box" role="dialog" aria-modal="true" aria-labelledby="recovery-title">
+      <h3 id="recovery-title">Simpan kunci pemulihan</h3>
+      <p class="muted">Kunci ini satu-satunya cara mengatur ulang password tanpa email. Jangan bagikan ke siapa pun.</p>
+      <code class="recovery-key" id="recovery-key"></code>
+      <div class="recovery-actions">
+        <button type="button" class="btn-sekunder" id="recovery-copy">Salin</button>
+        <button type="button" class="btn-sekunder" id="recovery-download">Unduh .txt</button>
+      </div>
+      <p class="recovery-warning">Kunci hanya ditampilkan sekali. Jika hilang, Anda harus membuat kunci baru dari halaman Akun selama masih bisa login.</p>
+      <button type="button" class="btn btn-auth" id="recovery-finish">Sudah saya simpan</button>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="auth-common.js"></script>
+  <script src="register.js"></script>
+</body>
+</html>

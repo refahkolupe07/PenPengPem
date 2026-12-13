@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>CatatUang — Catatan Keuangan Pribadi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">CatatUang</a>
+      <nav class="nav-menu" id="nav-menu" aria-label="Navigasi utama">
+        <a href="index.html" class="nav-link active" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="transaksi.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg>
+          <span class="nav-label">Transaksi</span>
+        </a>
+        <a href="berulang.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11a8 8 0 0 1 13.6-4.6L20 9"/><path d="M20 4v5h-5"/><path d="M20 13a8 8 0 0 1-13.6 4.6L4 15"/><path d="M4 20v-5h5"/></svg>
+          <span class="nav-label">Berulang</span>
+        </a>
+        <a href="laporan.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V8"/><path d="M17 20v-9"/></svg>
+          <span class="nav-label">Laporan</span>
+        </a>
+        <a href="akun.html" class="nav-link">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
+          <span class="nav-label">Akun</span>
+        </a>
+      </nav>
+      <div class="nav-user">
+        <a href="akun.html" class="nav-profile" title="Buka pengaturan akun">
+          <span class="avatar" id="nav-avatar">?</span>
+          <span class="nav-name" id="nav-name">Akun</span>
+        </a>
+        <button type="button" class="nav-logout" id="nav-logout">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="dashboard">
+
+    <div class="head head-aksi">
+      <div>
+        <h1>Halo, <span id="greeting">kamu</span></h1>
+        <p id="clock" class="muted"></p>
+      </div>
+      <button type="button" class="btn" id="btn-tambah" aria-haspopup="dialog" aria-controls="modal-form">Tambah transaksi</button>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <p class="card-label">Pemasukan</p>
+        <p class="card-value" id="total-masuk">Rp0</p>
+      </div>
+      <div class="card">
+        <p class="card-label">Pengeluaran</p>
+        <p class="card-value" id="total-keluar">Rp0</p>
+      </div>
+      <div class="card">
+        <p class="card-label">Saldo</p>
+        <p class="card-value" id="total-saldo">Rp0</p>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>Ringkasan hari ini</h2>
+      <div class="ringkas">
+        <div class="ringkas-box">
+          <p class="card-label">Pemasukan</p>
+          <p class="ringkas-value" id="ringkas-masuk">Rp0</p>
+        </div>
+        <div class="ringkas-box">
+          <p class="card-label">Pengeluaran</p>
+          <p class="ringkas-value" id="ringkas-keluar">Rp0</p>
+        </div>
+      </div>
+      <a href="transaksi.html" class="link">Lihat semua transaksi →</a>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <h3>Produk</h3>
+        <a href="index.html">Dashboard</a>
+        <a href="transaksi.html">Transaksi</a>
+        <a href="berulang.html">Berulang</a>
+        <a href="laporan.html">Laporan</a>
+      </div>
+      <div class="footer-col">
+        <h3>Akun</h3>
+        <a href="akun.html">Profil &amp; keamanan</a>
+        <a href="reset.html">Pulihkan akun</a>
+      </div>
+      <div class="footer-col">
+        <h3>Tentang</h3>
+        <a href="#">Tentang kami</a>
+        <a href="#">Privasi</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2026 CatatUang. Semua data milik Anda.</div>
+  </footer>
+
+  <div class="modal" id="modal-form">
+    <div class="modal-box modal-box-form" role="dialog" aria-modal="true" aria-labelledby="judul-form-transaksi">
+      <h3 id="judul-form-transaksi">Tambah transaksi</h3>
+      <form id="form" class="form form-modal">
+        <div class="field">
+          <label for="jenis">Jenis</label>
+          <select id="jenis">
+            <option value="masuk">Pemasukan</option>
+            <option value="keluar">Pengeluaran</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="nama">Nama</label>
+          <input id="nama" type="text" maxlength="50" placeholder="Contoh: Makan siang" required>
+        </div>
+        <div class="field">
+          <label for="nominal">Nominal</label>
+          <input id="nominal" type="number" min="1" step="1" inputmode="numeric" placeholder="25000" required>
+        </div>
+        <div class="field">
+          <label for="tanggal">Tanggal</label>
+          <input id="tanggal" type="date" required>
+        </div>
+        <div class="field">
+          <label for="jam-transaksi">Jam</label>
+          <input id="jam-transaksi" type="time" required>
+        </div>
+        <button type="submit" class="btn">Tambah</button>
+      </form>
+      <p class="form-error" id="error-form" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-batal" id="btn-tutup-form">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="nav.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
