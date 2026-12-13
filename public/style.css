@@ -878,6 +878,21 @@ select:focus {
   max-width: 520px;
   margin: 0 auto;
   padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#clerk-sign-in,
+#clerk-sign-up {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+#clerk-sign-in .cl-rootBox,
+#clerk-sign-up .cl-rootBox {
+  margin: 0 auto;
 }
 
 .auth-wrap-narrow {

@@ -44,6 +44,20 @@
         await window.Clerk.load(loadOpts);
       }
 
+      const path = window.location.pathname;
+      const isAuthPage = path === "/login.html" || path === "/register.html" || path === "/login" || path === "/register";
+      const loader = document.getElementById("auth-loader");
+
+      if (!isAuthPage) {
+        if (!window.Clerk.user) {
+          window.location.replace("/login.html");
+          return window.Clerk;
+        }
+        if (loader) {
+          loader.classList.add("hidden");
+        }
+      }
+
       return window.Clerk;
     })();
 
