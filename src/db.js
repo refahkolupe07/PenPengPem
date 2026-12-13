@@ -1,10 +1,14 @@
-"use strict";
+﻿"use strict";
 
 const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
 
-const dbPath = process.env.DB_PATH || path.join(__dirname, "..", "data", "catatuan.db");
+const isVercel = process.env.VERCEL === "1";
+const defaultDbPath = isVercel
+  ? path.join("/tmp", "data", "catatuan.db")
+  : path.join(__dirname, "..", "data", "catatuan.db");
+const dbPath = process.env.DB_PATH || defaultDbPath;
 
 if (dbPath !== ":memory:") {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
