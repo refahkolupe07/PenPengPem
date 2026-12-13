@@ -97,18 +97,11 @@ app.use(function (err, req, res, next) {
   res.status(500).type("text/plain").send("Terjadi kesalahan pada server.");
 });
 
-let server = null;
-function start(port) {
-  if (server) return server;
-  server = app.listen(port === undefined ? PORT : port, function () {
-    const address = server.address();
-    console.log("CatatUang berjalan di http://localhost:" + address.port);
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`Server berjalan di port ${PORT}`);
   });
-  return server;
 }
 
-if (require.main === module) {
-  start();
-}
-
-module.exports = { app, start };
+module.exports = app;
