@@ -5,6 +5,19 @@ import { getDb } from "./db.js";
 export const apiRouter = new Hono();
 const TZ = "Asia/Jakarta";
 const MAX_NOMINAL = 1_000_000_000_000;
+const KATEGORI_DEFAULT = [
+  { nama: "Makanan", itemized: false },
+  { nama: "Minuman", itemized: false },
+  { nama: "Belanja bulanan", itemized: true },
+  { nama: "Pulsa", itemized: false },
+  { nama: "Kost", itemized: false },
+  { nama: "Listrik", itemized: false },
+  { nama: "Air", itemized: false },
+  { nama: "Langganan", itemized: false },
+  { nama: "Barang", itemized: true },
+  { nama: "Cemilan", itemized: false },
+  { nama: "Lainnya", itemized: true }
+];
 
 function fail(c, status, message, code) {
   return c.json({ error: message, code: code || "ERROR" }, status);
@@ -26,6 +39,31 @@ function validNominal(value) {
   return Number.isInteger(number) && number > 0 && number <= MAX_NOMINAL;
 }
 
+function validSumberSaldo(value) {
+  return value === "dompet" || value === "rekening_bank";
+}
+
+function cleanItems(value) {
+  if (!Array.isArray(value)) return { error: "Daftar item tidak valid." };
+  if (value.length < 1) return { error: "Tambahkan minimal satu item." };
+  if (value.length > 50) return { error: "Maksimal 50 item per transaksi." };
+
+  const items = [];
+  let total = 0;
+
+  for (const raw of value) {
+    const nama = cleanText(raw && raw.nama, 60);
+    const harga = Number(raw && raw.harga);
+    if (!nama) return { error: "Nama item wajib diisi." };
+    if (!validNominal(harga)) return { error: "Harga item harus bilangan bulat lebih dari 0." };
+    total += harga;
+    if (total > MAX_NOMINAL) return { error: "Total item terlalu besar." };
+    items.push({ nama, harga });
+  }
+
+  return { items, total };
+}
+
 function transactionInput(body, partial) {
   const data = {};
 
@@ -33,12 +71,10 @@ function transactionInput(body, partial) {
     if (!validJenis(body.jenis)) return { error: "Jenis transaksi tidak valid." };
     data.jenis = body.jenis;
   }
-  if (!partial || body.nama !== undefined) {
-    const nama = cleanText(body.nama, 50);
-    if (!nama) return { error: "Nama transaksi wajib diisi." };
-    data.nama = nama;
+  if (body.nama !== undefined) {
+    data.nama = cleanText(body.nama, 50);
   }
-  if (!partial || body.nominal !== undefined) {
+  if (body.nominal !== undefined) {
     if (!validNominal(body.nominal)) return { error: "Nominal harus bilangan bulat lebih dari 0." };
     data.nominal = Number(body.nominal);
   }
@@ -50,7 +86,21 @@ function transactionInput(body, partial) {
     }
     data.waktu = waktu.toISOString();
   }
+  if (body.sumber_saldo !== undefined) {
+    if (!validSumberSaldo(body.sumber_saldo)) return { error: "Sumber saldo tidak valid." };
+    data.sumber_saldo = body.sumber_saldo;
+  } else if (!partial) {
+    data.sumber_saldo = "dompet";
+  }
   return { data };
+}
+
+function kategoriJson(row) {
+  return {
+    id: row.id,
+    nama: row.nama,
+    itemized: Boolean(row.itemized)
+  };
 }
 
 function transactionJson(row) {
@@ -60,8 +110,41 @@ function transactionJson(row) {
     nama: row.nama,
     nominal: Number(row.nominal),
     waktu: row.waktu,
-    sumber: row.sumber || null
+    sumber: row.sumber || null,
+    sumber_saldo: row.sumber_saldo || 'dompet',
+    kategori_id: row.kategori_id || null,
+    kategori: row.kategori_id ? {
+      id: row.kategori_id,
+      nama: row.kategori_nama || "Tanpa kategori",
+      itemized: Boolean(row.kategori_itemized)
+    } : null,
+    items: Array.isArray(row.items) ? row.items : null
   };
+}
+
+async function pastikanKategori(sql, userId) {
+  const [hasil] = await sql`
+    SELECT COUNT(*)::int AS jumlah FROM categories WHERE user_id = ${userId}
+  `;
+  if (hasil && hasil.jumlah > 0) return;
+
+  for (const item of KATEGORI_DEFAULT) {
+    await sql`
+      INSERT INTO categories (user_id, nama, itemized)
+      VALUES (${userId}, ${item.nama}, ${item.itemized})
+      ON CONFLICT DO NOTHING
+    `;
+  }
+}
+
+async function ambilTransaksi(sql, userId, id) {
+  const rows = await sql`
+    SELECT t.*, c.nama AS kategori_nama, c.itemized AS kategori_itemized
+    FROM transactions t
+    LEFT JOIN categories c ON c.id = t.kategori_id
+    WHERE t.id = ${id} AND t.user_id = ${userId}
+  `;
+  return rows[0] || null;
 }
 
 function todayJakarta() {
@@ -218,12 +301,94 @@ apiRouter.use("*", async (c, next) => {
   await next();
 });
 
+apiRouter.get("/categories", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  await pastikanKategori(sql, userId);
+  const rows = await sql`
+    SELECT * FROM categories
+    WHERE user_id = ${userId} AND aktif = TRUE
+    ORDER BY id ASC
+  `;
+  return c.json({ items: rows.map(kategoriJson) });
+});
+
+apiRouter.post("/categories", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const body = await c.req.json().catch(() => ({}));
+  const nama = cleanText(body.nama, 30);
+  if (!nama) return fail(c, 400, "Nama kategori wajib diisi.", "INVALID_CATEGORY");
+
+  const [dupe] = await sql`
+    SELECT id FROM categories
+    WHERE user_id = ${userId} AND aktif = TRUE AND LOWER(nama) = LOWER(${nama})
+  `;
+  if (dupe) return fail(c, 409, "Kategori dengan nama itu sudah ada.", "CATEGORY_EXISTS");
+
+  const [row] = await sql`
+    INSERT INTO categories (user_id, nama, itemized)
+    VALUES (${userId}, ${nama}, ${Boolean(body.itemized)})
+    RETURNING *
+  `;
+  return c.json({ item: kategoriJson(row) }, 201);
+});
+
+apiRouter.patch("/categories/:id", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return fail(c, 400, "Kategori tidak valid.", "INVALID_ID");
+
+  const [row] = await sql`
+    SELECT * FROM categories WHERE id = ${id} AND user_id = ${userId} AND aktif = TRUE
+  `;
+  if (!row) return fail(c, 404, "Kategori tidak ditemukan.", "NOT_FOUND");
+
+  const body = await c.req.json().catch(() => ({}));
+  const nama = body.nama !== undefined ? cleanText(body.nama, 30) : row.nama;
+  if (!nama) return fail(c, 400, "Nama kategori wajib diisi.", "INVALID_CATEGORY");
+  const itemized = body.itemized !== undefined ? Boolean(body.itemized) : Boolean(row.itemized);
+
+  const [dupe] = await sql`
+    SELECT id FROM categories
+    WHERE user_id = ${userId} AND aktif = TRUE AND LOWER(nama) = LOWER(${nama}) AND id <> ${id}
+  `;
+  if (dupe) return fail(c, 409, "Kategori dengan nama itu sudah ada.", "CATEGORY_EXISTS");
+
+  const [updated] = await sql`
+    UPDATE categories SET nama = ${nama}, itemized = ${itemized}
+    WHERE id = ${id} AND user_id = ${userId}
+    RETURNING *
+  `;
+  return c.json({ item: kategoriJson(updated) });
+});
+
+apiRouter.delete("/categories/:id", async (c) => {
+  const userId = c.get("userId");
+  const sql = getDb(c.env);
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id)) return fail(c, 400, "Kategori tidak valid.", "INVALID_ID");
+
+  const archived = await sql`
+    UPDATE categories SET aktif = FALSE
+    WHERE id = ${id} AND user_id = ${userId} AND aktif = TRUE
+    RETURNING id
+  `;
+  if (archived.length === 0) return fail(c, 404, "Kategori tidak ditemukan.", "NOT_FOUND");
+  return c.json({ ok: true });
+});
+
 apiRouter.get("/transactions", async (c) => {
   const userId = c.get("userId");
   const sql = getDb(c.env);
   const created = await runRecurring(sql, userId);
   const rows = await sql`
-    SELECT * FROM transactions WHERE user_id = ${userId} ORDER BY waktu DESC, id DESC
+    SELECT t.*, c.nama AS kategori_nama, c.itemized AS kategori_itemized
+    FROM transactions t
+    LEFT JOIN categories c ON c.id = t.kategori_id
+    WHERE t.user_id = ${userId}
+    ORDER BY t.waktu DESC, t.id DESC
   `;
   return c.json({ items: rows.map(transactionJson), created });
 });
@@ -236,11 +401,50 @@ apiRouter.post("/transactions", async (c) => {
   if (parsed.error) return fail(c, 400, parsed.error, "INVALID_TRANSACTION");
 
   const data = parsed.data;
-  const [row] = await sql`
-    INSERT INTO transactions (user_id, jenis, nama, nominal, waktu, sumber, created_at)
-    VALUES (${userId}, ${data.jenis}, ${data.nama}, ${data.nominal}, ${data.waktu}, NULL, ${new Date().toISOString()})
-    RETURNING *
+  let kategori = null;
+  if (data.jenis === "keluar") {
+    const kategoriId = Number(body.kategori_id);
+    if (!Number.isInteger(kategoriId) || kategoriId <= 0) {
+      return fail(c, 400, "Kategori wajib dipilih.", "INVALID_TRANSACTION");
+    }
+    const rows = await sql`
+      SELECT * FROM categories
+      WHERE id = ${kategoriId} AND user_id = ${userId} AND aktif = TRUE
+    `;
+    kategori = rows[0];
+    if (!kategori) return fail(c, 400, "Kategori tidak ditemukan.", "INVALID_TRANSACTION");
+  }
+
+  let nama;
+  let nominal;
+  let items = null;
+  if (kategori && kategori.itemized) {
+    const parsedItems = cleanItems(body.items);
+    if (parsedItems.error) return fail(c, 400, parsedItems.error, "INVALID_TRANSACTION");
+    items = parsedItems.items;
+    nominal = parsedItems.total;
+    nama = data.nama || kategori.nama;
+  } else {
+    nama = data.nama;
+    if (!nama) {
+      if (data.jenis === "keluar" && kategori) nama = kategori.nama;
+      else return fail(c, 400, "Nama transaksi wajib diisi.", "INVALID_TRANSACTION");
+    }
+    if (data.nominal === undefined) {
+      return fail(c, 400, "Nominal harus bilangan bulat lebih dari 0.", "INVALID_TRANSACTION");
+    }
+    nominal = data.nominal;
+  }
+
+  const sumberSaldo = data.sumber_saldo || 'dompet';
+  const [inserted] = await sql`
+    INSERT INTO transactions
+      (user_id, jenis, nama, nominal, waktu, sumber, sumber_saldo, kategori_id, items, created_at)
+    VALUES
+      (${userId}, ${data.jenis}, ${nama}, ${nominal}, ${data.waktu}, NULL, ${sumberSaldo}, ${kategori ? kategori.id : null}, ${items ? JSON.stringify(items) : null}::jsonb, ${new Date().toISOString()})
+    RETURNING id
   `;
+  const row = await ambilTransaksi(sql, userId, inserted.id);
   return c.json({ item: transactionJson(row) }, 201);
 });
 
@@ -250,27 +454,85 @@ apiRouter.patch("/transactions/:id", async (c) => {
   const id = Number(c.req.param("id"));
   if (!Number.isInteger(id)) return fail(c, 400, "Transaksi tidak valid.", "INVALID_ID");
 
-  const [row] = await sql`
-    SELECT * FROM transactions WHERE id = ${id} AND user_id = ${userId}
-  `;
+  const row = await ambilTransaksi(sql, userId, id);
   if (!row) return fail(c, 404, "Transaksi tidak ditemukan.", "NOT_FOUND");
 
   const body = await c.req.json().catch(() => ({}));
   const parsed = transactionInput(body, true);
   if (parsed.error) return fail(c, 400, parsed.error, "INVALID_TRANSACTION");
 
-  const next = {
-    jenis: parsed.data.jenis !== undefined ? parsed.data.jenis : row.jenis,
-    nama: parsed.data.nama !== undefined ? parsed.data.nama : row.nama,
-    nominal: parsed.data.nominal !== undefined ? parsed.data.nominal : row.nominal,
-    waktu: parsed.data.waktu !== undefined ? parsed.data.waktu : row.waktu
-  };
+  const data = parsed.data;
+  const jenis = data.jenis !== undefined ? data.jenis : row.jenis;
+  const waktu = data.waktu !== undefined ? data.waktu : row.waktu;
+  const sumberSaldo = data.sumber_saldo !== undefined ? data.sumber_saldo : row.sumber_saldo;
 
-  const [updated] = await sql`
-    UPDATE transactions SET jenis = ${next.jenis}, nama = ${next.nama}, nominal = ${next.nominal}, waktu = ${next.waktu}
+  let kategoriId = row.kategori_id || null;
+  let kategoriNama = row.kategori_nama || null;
+  let kategoriItemized = Boolean(row.kategori_itemized);
+  let kategori = null;
+
+  if (jenis === "masuk") {
+    kategoriId = null;
+    kategoriNama = null;
+    kategoriItemized = false;
+  } else {
+    const adaKategori = body.kategori_id !== undefined && body.kategori_id !== null && body.kategori_id !== "";
+    if (adaKategori) {
+      const kid = Number(body.kategori_id);
+      if (!Number.isInteger(kid) || kid <= 0) return fail(c, 400, "Kategori tidak valid.", "INVALID_TRANSACTION");
+      if (kid !== row.kategori_id) {
+        const rows = await sql`
+          SELECT * FROM categories WHERE id = ${kid} AND user_id = ${userId} AND aktif = TRUE
+        `;
+        kategori = rows[0];
+        if (!kategori) return fail(c, 400, "Kategori tidak ditemukan.", "INVALID_TRANSACTION");
+      } else {
+        const rows = await sql`
+          SELECT * FROM categories WHERE id = ${kid} AND user_id = ${userId}
+        `;
+        kategori = rows[0];
+        if (!kategori) return fail(c, 400, "Kategori tidak ditemukan.", "INVALID_TRANSACTION");
+      }
+    } else {
+      if (!row.kategori_id) return fail(c, 400, "Kategori wajib dipilih.", "INVALID_TRANSACTION");
+      const rows = await sql`
+        SELECT * FROM categories WHERE id = ${row.kategori_id} AND user_id = ${userId}
+      `;
+      kategori = rows[0];
+      if (!kategori) return fail(c, 400, "Kategori tidak ditemukan.", "INVALID_TRANSACTION");
+    }
+    kategoriId = kategori.id;
+    kategoriNama = kategori.nama;
+    kategoriItemized = Boolean(kategori.itemized);
+  }
+
+  let nama = data.nama !== undefined ? data.nama : row.nama;
+  let nominal;
+  let items = null;
+
+  if (jenis === "keluar" && kategoriItemized) {
+    const rawItems = body.items !== undefined ? body.items : row.items;
+    const parsedItems = cleanItems(rawItems);
+    if (parsedItems.error) return fail(c, 400, parsedItems.error, "INVALID_TRANSACTION");
+    items = parsedItems.items;
+    nominal = parsedItems.total;
+    if (!nama) nama = kategoriNama;
+  } else {
+    if (!nama) {
+      if (jenis === "keluar" && kategoriNama) nama = kategoriNama;
+      else return fail(c, 400, "Nama transaksi wajib diisi.", "INVALID_TRANSACTION");
+    }
+    nominal = data.nominal !== undefined ? data.nominal : Number(row.nominal);
+  }
+
+  await sql`
+    UPDATE transactions
+    SET jenis = ${jenis}, nama = ${nama}, nominal = ${nominal}, waktu = ${waktu},
+        sumber_saldo = ${sumberSaldo}, kategori_id = ${kategoriId},
+        items = ${items ? JSON.stringify(items) : null}::jsonb
     WHERE id = ${id} AND user_id = ${userId}
-    RETURNING *
   `;
+  const updated = await ambilTransaksi(sql, userId, id);
   return c.json({ item: transactionJson(updated) });
 });
 

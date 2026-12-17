@@ -154,6 +154,252 @@ h2 {
   border-radius: 8px;
   padding: 20px;
   margin-bottom: 24px;
+  background: #ffffff;
+}
+
+/* Card header with kebab menu */
+.card-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  min-height: 32px;
+}
+
+.card-header h2 {
+  margin-bottom: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.btn-icon {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #6a6a6a;
+  border-radius: 8px;
+  cursor: default;
+  opacity: 0.5;
+}
+
+.btn-icon:not([disabled]):hover {
+  background: #f7f7f7;
+  color: #222222;
+  opacity: 1;
+}
+
+/* Ringkasan card (monthly comparison) */
+.card-ringkasan {
+  border-radius: 16px;
+}
+
+.ringkasan-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0;
+  align-items: start;
+}
+
+.ringkasan-divider {
+  width: 1px;
+  background: #dddddd;
+  min-height: 140px;
+  margin: 0 24px;
+}
+
+.ringkasan-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ringkasan-period {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6a6a6a;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ringkasan-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.ringkasan-chart {
+  width: 84px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.ringkasan-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ringkasan-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ringkasan-label {
+  color: #6a6a6a;
+  font-weight: 500;
+}
+
+.ringkasan-value {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.ringkasan-item.masuk .ringkasan-value {
+  color: #146c43;
+}
+
+.ringkasan-item.keluar .ringkasan-value {
+  color: #c13515;
+}
+
+.ringkasan-item.total .ringkasan-value.positif {
+  color: #146c43;
+}
+
+.ringkasan-item.total .ringkasan-value.negatif {
+  color: #c13515;
+}
+
+/* Rekening card */
+.card-rekening {
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.card-rekening .card-header {
+  padding: 20px 20px 0;
+  margin-bottom: 12px;
+}
+
+.rekening-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.rekening-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 20px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  border-bottom: 1px solid #ebebeb;
+}
+
+.rekening-item:last-child {
+  border-bottom: none;
+}
+
+.rekening-item:hover {
+  background: #fafafa;
+}
+
+.rekening-item:active {
+  background: #f0f0f0;
+}
+
+.rekening-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rekening-nama {
+  font-size: 15px;
+  font-weight: 600;
+  color: #222222;
+}
+
+.rekening-terakhir {
+  font-size: 12px;
+  color: #929292;
+}
+
+.rekening-saldo {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rekening-saldo.positif {
+  color: #146c43;
+}
+
+.rekening-saldo.negatif {
+  color: #c13515;
+}
+
+/* Badge akun */
+.badge-akun {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 999px;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+
+.filter-akun {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #222222;
+  background: #f7f7f7;
+  border-radius: 8px;
+}
+
+.filter-akun[hidden] {
+  display: none;
+}
+
+.link-inline {
+  font-weight: 500;
+  color: #ff385c;
+}
+
+.link-inline:hover {
+  text-decoration: underline;
 }
 
 /* Ringkasan per periode */
@@ -417,9 +663,15 @@ select:focus {
   max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background: #ffffff;
   border-radius: 8px;
   padding: 24px;
+}
+
+.modal-box::-webkit-scrollbar {
+  display: none;
 }
 
 .modal-box h3 {
@@ -634,6 +886,46 @@ select:focus {
   .ringkas,
   .rata {
     grid-template-columns: 1fr;
+  }
+
+  .ringkasan-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ringkasan-divider {
+    width: 100%;
+    height: 1px;
+    min-height: auto;
+    margin: 16px 0;
+  }
+
+  .ringkasan-content {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ringkasan-chart {
+    width: 72px;
+    height: auto;
+  }
+
+  .ringkasan-detail {
+    width: 100%;
+  }
+
+  .ringkasan-item {
+    justify-content: space-between;
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .rekening-item {
+    padding: 14px 16px;
+  }
+
+  .rekening-saldo {
+    font-size: 15px;
   }
 }
 
@@ -1699,7 +1991,8 @@ body.modal-open {
 }
 
 /* ===== Form transaksi dalam modal ===== */
-#modal-form .modal-box {
+#modal-form .modal-box,
+#modal-edit .modal-box {
   max-width: 440px;
 }
 
@@ -1730,7 +2023,8 @@ body.modal-open {
   .modal-actions .btn,
   .chart-select,
   .report-controls .btn,
-  .report-controls .btn-sekunder {
+  .report-controls .btn-sekunder,
+  .rekening-item {
     min-height: 44px;
     min-width: 44px;
   }
@@ -1740,7 +2034,8 @@ body.modal-open {
   .link-button,
   .nav-logout,
   .tab,
-  .link {
+  .link,
+  .rekening-item {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1759,6 +2054,12 @@ body.modal-open {
   .toggle-pass {
     height: 44px;
     padding: 0 10px;
+  }
+
+  .rekening-item {
+    width: 100%;
+    padding: 16px 20px;
+    justify-content: space-between;
   }
 }
 
@@ -1810,6 +2111,16 @@ body.modal-open {
   }
 }
 
+@media (max-width: 480px) {
+  .ringkasan-item {
+    font-size: 12px;
+  }
+
+  .ringkasan-value {
+    font-size: 13px;
+  }
+}
+
 @keyframes sheet-naik {
   from {
     transform: translateY(100%);
@@ -1849,5 +2160,254 @@ body.modal-open {
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
+  }
+}
+
+/* ===== Kategori pengeluaran ===== */
+.field[hidden] {
+  display: none;
+}
+
+.field-lebar {
+  grid-column: 1 / -1;
+}
+
+.kategori-kontrol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kategori-kontrol select {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-kelola-kategori {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 14px;
+}
+
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-baris {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 40px;
+  gap: 8px;
+  align-items: center;
+}
+
+.item-baris input {
+  width: 100%;
+}
+
+.btn-hapus-item {
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: #6a6a6a;
+  background: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-hapus-item:hover {
+  color: #c13515;
+  border-color: #f0c4b9;
+  background: #fff7f5;
+}
+
+.btn-tambah-item {
+  align-self: flex-start;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.items-total {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #6a6a6a;
+}
+
+.items-total strong {
+  color: #222222;
+  font-size: 15px;
+}
+
+.badge-kategori {
+  color: #8a4b08;
+  background: #fff7ed;
+  border-color: #f3d9b1;
+}
+
+.item-kiri {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-kanan {
+  flex-shrink: 0;
+}
+
+.item-rincian {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  background: #f7f7f7;
+  border-radius: 8px;
+  display: grid;
+  gap: 4px;
+  max-width: 360px;
+}
+
+.item-rincian li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: #6a6a6a;
+}
+
+.item-rincian-nama {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item-rincian-harga {
+  white-space: nowrap;
+}
+
+/* Modal kelola kategori */
+.modal-kelola {
+  z-index: 80;
+}
+
+.modal-box-kategori {
+  max-width: 520px;
+}
+
+.kategori-info {
+  margin-top: 0;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.kategori-baru {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 12px;
+  align-items: end;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ebebeb;
+}
+
+.kategori-baru .field {
+  grid-column: 1 / -1;
+}
+
+.kategori-cek {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #222222;
+  cursor: pointer;
+}
+
+.kategori-cek input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: #ff385c;
+}
+
+.kategori-baru .btn {
+  height: 44px;
+}
+
+.kategori-kelola {
+  list-style: none;
+  margin: 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.kategori-kelola::-webkit-scrollbar {
+  display: none;
+}
+
+.kategori-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid #ebebeb;
+  border-radius: 8px;
+}
+
+.kategori-item > input.kategori-nama-edit {
+  grid-column: 1;
+}
+
+.kategori-item .kategori-cek {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.kategori-aksi {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kategori-item .kategori-aksi .btn-mini,
+.kategori-item .kategori-aksi .btn-hapus {
+  min-height: 36px;
+  padding: 0 2px;
+}
+
+@media (max-width: 480px) {
+  .item-baris {
+    grid-template-columns: minmax(0, 1fr) 100px 40px;
+    gap: 6px;
+  }
+
+  .kategori-baru {
+    grid-template-columns: 1fr;
+  }
+
+  .kategori-baru .btn {
+    width: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn-kelola-kategori,
+  .btn-tambah-item,
+  .btn-hapus-item,
+  .kategori-item .kategori-aksi .btn-mini,
+  .kategori-item .kategori-aksi .btn-hapus,
+  .kategori-cek {
+    min-height: 44px;
   }
 }

@@ -117,6 +117,65 @@
       </div>
     </div>
 
+    <section class="panel card-ringkasan" id="card-ringkasan">
+      <div class="card-header">
+        <h2>Ringkasan</h2>
+        <button type="button" class="btn-icon" aria-label="Opsi ringkasan" disabled>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="6" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="ringkasan-grid">
+        <div class="ringkasan-col">
+          <div class="ringkasan-period" id="ringkasan-period-ini">Juni 2026</div>
+          <div class="ringkasan-content">
+            <svg class="ringkasan-chart" id="ringkasan-chart-ini" viewBox="0 0 100 54" aria-hidden="true"></svg>
+            <div class="ringkasan-detail">
+              <p class="ringkasan-item masuk"><span class="ringkasan-label">Pemasukan</span><span class="ringkasan-value" id="ringkasan-masuk-ini">Rp0</span></p>
+              <p class="ringkasan-item keluar"><span class="ringkasan-label">Pengeluaran</span><span class="ringkasan-value" id="ringkasan-keluar-ini">Rp0</span></p>
+              <p class="ringkasan-item total"><span class="ringkasan-label">Total</span><span class="ringkasan-value" id="ringkasan-total-ini">Rp0</span></p>
+            </div>
+          </div>
+        </div>
+        <div class="ringkasan-divider" aria-hidden="true"></div>
+        <div class="ringkasan-col">
+          <div class="ringkasan-period" id="ringkasan-period-lalu">Mei 2026</div>
+          <div class="ringkasan-content">
+            <svg class="ringkasan-chart" id="ringkasan-chart-lalu" viewBox="0 0 100 54" aria-hidden="true"></svg>
+            <div class="ringkasan-detail">
+              <p class="ringkasan-item masuk"><span class="ringkasan-label">Pemasukan</span><span class="ringkasan-value" id="ringkasan-masuk-lalu">Rp0</span></p>
+              <p class="ringkasan-item keluar"><span class="ringkasan-label">Pengeluaran</span><span class="ringkasan-value" id="ringkasan-keluar-lalu">Rp0</span></p>
+              <p class="ringkasan-item total"><span class="ringkasan-label">Total</span><span class="ringkasan-value" id="ringkasan-total-lalu">Rp0</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel card-rekening" id="card-rekening">
+      <div class="card-header">
+        <h2>Rekening</h2>
+        <button type="button" class="btn-icon" aria-label="Opsi rekening" disabled>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="6" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="rekening-list">
+        <button type="button" class="rekening-item" data-akun="dompet" aria-label="Dompet, saldo Rp0">
+          <div class="rekening-info">
+            <span class="rekening-nama">Dompet</span>
+            <span class="rekening-terakhir" id="rekening-terakhir-dompet">Belum ada transaksi</span>
+          </div>
+          <span class="rekening-saldo" id="rekening-saldo-dompet">Rp0</span>
+        </button>
+        <button type="button" class="rekening-item" data-akun="rekening_bank" aria-label="Rekening bank, saldo Rp0">
+          <div class="rekening-info">
+            <span class="rekening-nama">Rekening bank</span>
+            <span class="rekening-terakhir" id="rekening-terakhir-rekening_bank">Belum ada transaksi</span>
+          </div>
+          <span class="rekening-saldo" id="rekening-saldo-rekening_bank">Rp0</span>
+        </button>
+      </div>
+    </section>
+
     <section class="panel">
       <h2>Ringkasan hari ini</h2>
       <div class="ringkas">
@@ -167,13 +226,27 @@
             <option value="keluar">Pengeluaran</option>
           </select>
         </div>
-        <div class="field">
+        <div class="field field-lebar" id="field-kategori" hidden>
+          <label for="kategori">Kategori</label>
+          <div class="kategori-kontrol">
+            <select id="kategori"></select>
+            <button type="button" class="btn-sekunder btn-kelola-kategori" id="btn-kelola-kategori">Kelola</button>
+          </div>
+        </div>
+        <div class="field" id="field-nama">
           <label for="nama">Nama</label>
           <input id="nama" type="text" maxlength="50" placeholder="Contoh: Makan siang" required>
+          <span class="field-hint" id="nama-hint" hidden>Opsional. Jika kosong memakai nama kategori.</span>
         </div>
-        <div class="field">
+        <div class="field" id="field-nominal">
           <label for="nominal">Nominal</label>
           <input id="nominal" type="number" min="1" step="1" inputmode="numeric" placeholder="25000" required>
+        </div>
+        <div class="field field-lebar" id="field-items" hidden>
+          <label>Rincian item</label>
+          <div class="items-list" id="items-list"></div>
+          <button type="button" class="btn-sekunder btn-tambah-item" id="btn-tambah-item">+ Tambah item</button>
+          <p class="items-total">Total: <strong id="items-total">Rp0</strong></p>
         </div>
         <div class="field">
           <label for="tanggal">Tanggal</label>
@@ -182,6 +255,13 @@
         <div class="field">
           <label for="jam-transaksi">Jam</label>
           <input id="jam-transaksi" type="time" required>
+        </div>
+        <div class="field">
+          <label for="sumber-saldo">Sumber Saldo</label>
+          <select id="sumber-saldo" required>
+            <option value="dompet">Dompet</option>
+            <option value="rekening_bank">Rekening bank</option>
+          </select>
         </div>
         <button type="submit" class="btn">Tambah</button>
       </form>
@@ -195,6 +275,7 @@
   <script src="/clerk-init.js"></script>
   <script src="/api.js"></script>
   <script src="nav.js"></script>
+  <script src="kategori.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

@@ -87,8 +87,12 @@
 
     <section class="panel">
       <h2>Riwayat transaksi</h2>
+      <p class="filter-akun" id="filter-akun" hidden>
+        Menampilkan akun: <strong id="filter-akun-label"></strong>
+        <a href="transaksi.html" class="link-inline">Hapus filter</a>
+      </p>
       <div class="cari">
-        <input type="search" id="cari" placeholder="Cari nama transaksi..." aria-label="Cari transaksi">
+        <input type="search" id="cari" placeholder="Cari nama, kategori, atau item..." aria-label="Cari transaksi">
       </div>
       <p class="form-error" id="error-list" hidden></p>
       <ul id="list" class="list"></ul>
@@ -129,9 +133,68 @@
     </div>
   </div>
 
+  <div class="modal" id="modal-edit">
+    <div class="modal-box modal-box-form" role="dialog" aria-modal="true" aria-labelledby="judul-form-edit">
+      <h3 id="judul-form-edit">Ubah transaksi</h3>
+      <form id="form-edit" class="form form-modal">
+        <input type="hidden" id="edit-id">
+        <div class="field">
+          <label for="edit-jenis">Jenis</label>
+          <select id="edit-jenis">
+            <option value="masuk">Pemasukan</option>
+            <option value="keluar">Pengeluaran</option>
+          </select>
+        </div>
+        <div class="field field-lebar" id="edit-field-kategori" hidden>
+          <label for="edit-kategori">Kategori</label>
+          <div class="kategori-kontrol">
+            <select id="edit-kategori"></select>
+            <button type="button" class="btn-sekunder btn-kelola-kategori" id="edit-btn-kelola-kategori">Kelola</button>
+          </div>
+        </div>
+        <div class="field" id="edit-field-nama">
+          <label for="edit-nama">Nama</label>
+          <input id="edit-nama" type="text" maxlength="50" placeholder="Contoh: Makan siang" required>
+          <span class="field-hint" id="edit-nama-hint" hidden>Opsional. Jika kosong memakai nama kategori.</span>
+        </div>
+        <div class="field" id="edit-field-nominal">
+          <label for="edit-nominal">Nominal</label>
+          <input id="edit-nominal" type="number" min="1" step="1" inputmode="numeric" placeholder="25000" required>
+        </div>
+        <div class="field field-lebar" id="edit-field-items" hidden>
+          <label>Rincian item</label>
+          <div class="items-list" id="edit-items-list"></div>
+          <button type="button" class="btn-sekunder btn-tambah-item" id="edit-btn-tambah-item">+ Tambah item</button>
+          <p class="items-total">Total: <strong id="edit-items-total">Rp0</strong></p>
+        </div>
+        <div class="field">
+          <label for="edit-tanggal">Tanggal</label>
+          <input id="edit-tanggal" type="date" required>
+        </div>
+        <div class="field">
+          <label for="edit-jam">Jam</label>
+          <input id="edit-jam" type="time" required>
+        </div>
+        <div class="field">
+          <label for="edit-sumber-saldo">Sumber Saldo</label>
+          <select id="edit-sumber-saldo" required>
+            <option value="dompet">Dompet</option>
+            <option value="rekening_bank">Rekening bank</option>
+          </select>
+        </div>
+        <button type="submit" class="btn">Simpan</button>
+      </form>
+      <p class="form-error" id="error-form-edit" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-batal" id="btn-tutup-edit">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/clerk-init.js"></script>
   <script src="/api.js"></script>
   <script src="nav.js"></script>
+  <script src="kategori.js"></script>
   <script src="transaksi.js"></script>
 </body>
 </html>

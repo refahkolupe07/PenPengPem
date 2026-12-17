@@ -9,6 +9,10 @@ const NS = "http://www.w3.org/2000/svg";
 const PALET = ["#ff385c", "#222222", "#6a6a6a", "#ff8fa3", "#c1c1c1", "#929292"];
 const rupiah = (angka) => "Rp" + Number(angka).toLocaleString("id-ID");
 
+function labelKategori(t) {
+  return t.kategori && t.kategori.nama ? t.kategori.nama : "Tanpa kategori";
+}
+
 const donutEl = document.getElementById("donut");
 const legendDonut = document.getElementById("legend-donut");
 const donutEmpty = document.getElementById("donut-empty");
@@ -93,7 +97,7 @@ function dataPengeluaran() {
   transaksi.forEach(function (t) {
     if (t.jenis !== "keluar") return;
     if (awal && new Date(t.waktu) < awal) return;
-    const nama = String(t.nama || "Tanpa nama");
+    const nama = labelKategori(t);
     grup.set(nama, (grup.get(nama) || 0) + Number(t.nominal));
   });
 
@@ -104,7 +108,7 @@ function dataPengeluaran() {
   if (semua.length > 6) {
     const teratas = semua.slice(0, 5);
     teratas.push({
-      nama: "Lainnya",
+      nama: "Kategori lainnya",
       nilai: semua.slice(5).reduce(function (jumlah, item) { return jumlah + item.nilai; }, 0)
     });
     return teratas;
@@ -405,7 +409,7 @@ function dataRekap(bulan) {
       return;
     }
     keluar += nominal;
-    const nama = String(t.nama || "Tanpa nama");
+    const nama = labelKategori(t);
     grup.set(nama, (grup.get(nama) || 0) + nominal);
   });
 
@@ -465,6 +469,7 @@ function renderRekap() {
     tr.innerHTML =
       "<td>" + formatTanggal(t.waktu, true) + "</td>" +
       "<td>" + aman(t.nama) + "</td>" +
+      "<td>" + aman(keluar ? labelKategori(t) : "—") + "</td>" +
       "<td>" + (keluar ? "Pengeluaran" : "Pemasukan") + "</td>" +
       '<td class="' + (keluar ? "negatif" : "") + '">' +
         (keluar ? "−" : "+") + rupiah(t.nominal) +
@@ -497,15 +502,16 @@ function teksRekap() {
     });
   }
 
-  baris.push("", "DAFTAR TRANSAKSI", "Tanggal\tNama\tJenis\tNominal");
+  baris.push("", "DAFTAR TRANSAKSI", "Tanggal\tNama\tKategori\tJenis\tNominal");
 
   if (data.daftar.length === 0) {
-    baris.push("Belum ada transaksi.\t\t\t");
+    baris.push("Belum ada transaksi.\t\t\t\t");
   } else {
     data.daftar.forEach(function (t) {
       baris.push(
         formatTanggal(t.waktu, true) + "\t" +
         t.nama + "\t" +
+        (t.jenis === "keluar" ? labelKategori(t) : "-") + "\t" +
         (t.jenis === "keluar" ? "Pengeluaran" : "Pemasukan") + "\t" +
         rupiah(t.nominal)
       );
@@ -545,15 +551,16 @@ function csvRekap() {
     });
   }
 
-  baris.push([], ["Daftar Transaksi"], ["Tanggal", "Nama", "Jenis", "Nominal (Rp)"]);
+  baris.push([], ["Daftar Transaksi"], ["Tanggal", "Nama", "Kategori", "Jenis", "Nominal (Rp)"]);
 
   if (data.daftar.length === 0) {
-    baris.push(["Belum ada transaksi.", "", "", ""]);
+    baris.push(["Belum ada transaksi.", "", "", "", ""]);
   } else {
     data.daftar.forEach(function (t) {
       baris.push([
         formatTanggal(t.waktu, true),
         t.nama,
+        t.jenis === "keluar" ? labelKategori(t) : "-",
         t.jenis === "keluar" ? "Pengeluaran" : "Pemasukan",
         Number(t.nominal)
       ]);
